@@ -14,7 +14,7 @@ Data: the public [Kaggle credit-card fraud dataset](https://www.kaggle.com/datas
 |---|---|---|
 | M0 | Verified download, shared feature code, time split, EDA | ✅ |
 | M1 | LightGBM + logistic baseline, PR-AUC, threshold at precision ≥ 0.90, MLflow tracking | ✅ |
-| M2 | ONNX export with parity test, MLflow registry alias `champion` | ⏳ |
+| M2 | ONNX export with parity test, MLflow registry alias `champion` | ✅ |
 | M3 | Redpanda producer replaying the stream, scoring consumer, Redis online features | ⏳ |
 | M4 | Shadow model, latency benchmark (p50/p99 end to end) | ⏳ |
 | M5 | PSI drift monitor and Prometheus metrics | ⏳ |
@@ -42,6 +42,17 @@ Notes from building it:
   plus L2 made every grid point stable (validation PR-AUC 0.84–0.86).
 - Weighting positives by `sqrt(neg/pos)` did not help over no weighting; the threshold does the rest.
 
+## Serving model (M2)
+
+The LightGBM model is exported to ONNX (`training/export_onnx.py`) and served
+with ONNX Runtime, so the scorer needs no LightGBM or training code.
+
+- Parity on 10,000 test rows: max |ONNX − LightGBM| = 8.7e-8, 0 decisions flipped at the threshold
+- Single-row scoring: ~8 µs on ONNX Runtime (CPU, 4 cores, one thread per call)
+- Registered in MLflow as `streamguard-fraud`; the alias `champion` points at the live version and
+  `services/model.py` loads `Scorer.from_registry("champion")`, so promoting a model is an alias move,
+  not a deploy
+
 ## Features
 
 One definition in `common/features.py`, used by training and (from M3) by the
@@ -63,6 +74,7 @@ pip install -e ".[dev]"
 python scripts/download_data.py     # verifies SHA-256, row and fraud counts
 pytest -q                           # add -m "not data" to skip the tests that need the CSV
 python -m training.train            # grid + baseline, logs to MLflow (sqlite:///mlflow.db)
+python -m training.export_onnx      # ONNX + parity check + registry alias champion
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
