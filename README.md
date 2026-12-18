@@ -1,9 +1,6 @@
 # StreamGuard
 
-Real-time card-fraud detection, built the way a production scoring service is:
-a Kafka replay of the transaction stream, online features that match the
-training features exactly, a LightGBM model served through ONNX Runtime, an
-MLflow registry with champion/shadow aliases, and drift monitoring.
+Card fraud detection with a chronological evaluation, LightGBM training, ONNX export and paced transaction replay. Live scoring, online feature storage and drift monitoring are in development.
 
 Data: the public [Kaggle credit-card fraud dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
 (284,807 transactions over 48 hours, 492 frauds = 0.173%, features V1–V28 are PCA components).
@@ -79,3 +76,9 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 The EDA notebook is `notebooks/01_eda.ipynb` (rebuilt by `scripts/make_eda_notebook.py`).
+
+## Transaction replay
+
+Run `python -m services.replay data/raw/creditcard.csv --rate 500` for local JSON lines. Alternatively use `--speedup 60` to compress a minute of event time into a second. The CSV must already be in event order. Row indices are stable keys for an unchanged input. Labels are excluded.
+
+For Kafka, install the stream extra, create the transactions topic and append `--broker localhost:9092`. The producer requests all in-sync replicas and batches for up to 1 ms. Queue pressure pauses submission. Delivery errors fail the run. Idempotence covers producer retries within one session. Rerunning the file can duplicate records. A multi-partition topic preserves order only within a partition, so a future global feature consumer must merge by event order or use one partition.
