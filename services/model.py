@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,8 +26,17 @@ class Scorer:
         meta = json.loads((path / "model.json").read_text())
         if meta["features"] != FEATURE_NAMES:
             raise ValueError("model was trained on a different feature list")
-        sess = ort.InferenceSession(str(path / "model.onnx"), providers=["CPUExecutionProvider"])
-        return cls(sess, float(meta["threshold"]), version)
+        blob = (path / "model.onnx").read_bytes()
+        if "version" in meta and hashlib.sha256(blob).hexdigest()[:16] != meta["version"]:
+            raise ValueError("ONNX model does not match metadata")
+        if not 0 <= float(meta["threshold"]) <= 1:
+            raise ValueError("Invalid threshold")
+        sess = ort.InferenceSession(blob, providers=["CPUExecutionProvider"])
+        return cls(
+            sess,
+            float(meta["threshold"]),
+            meta.get("version", version) if version == "local" else version,
+        )
 
     @classmethod
     def from_registry(cls, alias: str = "champion", name: str = "streamguard-fraud") -> Scorer:

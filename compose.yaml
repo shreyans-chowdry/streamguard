@@ -1,0 +1,34 @@
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.3.18
+    command: [redpanda, start, --mode, dev-container, --smp, "1", --memory, 768M, --kafka-addr, "0.0.0.0:19092", --advertise-kafka-addr, "127.0.0.1:19092"]
+    ports: ["127.0.0.1:19092:19092"]
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "info", "-X", "brokers=localhost:19092"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    ports: ["127.0.0.1:16380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  prometheus:
+    profiles: [monitor]
+    image: prom/prometheus:v3.3.0
+    ports: ["127.0.0.1:19090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./ops:/etc/prometheus:ro
+  grafana:
+    profiles: [monitor]
+    image: grafana/grafana:11.6.0
+    ports: ["127.0.0.1:13000:3000"]
+    volumes:
+      - ./ops/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./ops/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./ops/dashboard.json:/var/lib/grafana/dashboards/streamguard.json:ro

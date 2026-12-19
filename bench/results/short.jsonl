@@ -1,0 +1,8 @@
+{"rate": 500, "workers": 1, "rows": 4000, "warmup": 2, "score_per_second": 500.07, "p50_p99_ms": [8.721, 17.969], "total_seconds_including_shutdown": 8.105}
+{"rate": 1000, "workers": 1, "rows": 8000, "warmup": 2, "score_per_second": 999.59, "p50_p99_ms": [8.834, 17.071], "total_seconds_including_shutdown": 8.116}
+{"rate": 2000, "workers": 1, "rows": 16000, "warmup": 2, "score_per_second": 1999.49, "p50_p99_ms": [8.83, 77.006], "total_seconds_including_shutdown": 8.108}
+{"rate": 4000, "workers": 1, "rows": 32000, "warmup": 2, "score_per_second": 3999.18, "p50_p99_ms": [10.726, 23.95], "total_seconds_including_shutdown": 8.073}
+{"rate": 500, "workers": 2, "rows": 4000, "warmup": 2, "score_per_second": 500.12, "p50_p99_ms": [7.981, 22.431], "total_seconds_including_shutdown": 8.101}
+{"rate": 1000, "workers": 2, "rows": 8000, "warmup": 2, "score_per_second": 999.88, "p50_p99_ms": [9.794, 92.755], "total_seconds_including_shutdown": 8.128}
+{"rate": 2000, "workers": 2, "rows": 16000, "warmup": 2, "score_per_second": 1999.75, "p50_p99_ms": [8.814, 37.773], "total_seconds_including_shutdown": 8.202}
+{"rate": 4000, "workers": 2, "rows": 32000, "warmup": 2, "score_per_second": 3999.06, "p50_p99_ms": [10.818, 24.086], "total_seconds_including_shutdown": 8.07}

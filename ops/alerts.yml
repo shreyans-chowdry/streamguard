@@ -1,0 +1,14 @@
+groups:
+  - name: streamguard
+    rules:
+      - alert: InputShift
+        expr: drift_psi_max > 0.2 and on(instance) rate(events_total[1m]) > 0
+        for: 2m
+        annotations:
+          summary: A raw input distribution changed during replay
+      - alert: ScorerUnavailable
+        expr: up{job="streamguard"} == 0
+        for: 1m
+      - alert: CheckpointsUnavailable
+        expr: feature_fallback == 1
+        for: 30s

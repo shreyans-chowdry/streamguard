@@ -19,7 +19,6 @@ import time
 from pathlib import Path
 
 import lightgbm as lgb
-import mlflow
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
@@ -78,6 +77,7 @@ def fit_lgbm(train, valid, num_leaves, min_child_samples, pos_weight):
 
 
 def main() -> None:
+    import mlflow
     ap = argparse.ArgumentParser()
     ap.add_argument("--precision", type=float, default=0.90)
     args = ap.parse_args()

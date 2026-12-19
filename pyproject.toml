@@ -16,7 +16,8 @@ dependencies = [
   "onnxmltools",
   "onnxruntime",
   "mlflow",
-  "pydantic",
+  "pydantic>=2",
+  "skl2onnx",
   "huggingface_hub",
 ]
 

@@ -15,12 +15,10 @@ import json
 import time
 
 import lightgbm as lgb
-import mlflow
 import numpy as np
 import onnx
 import onnxmltools
 import onnxruntime as ort
-from mlflow.tracking import MlflowClient
 from onnxmltools.convert.common.data_types import FloatTensorType
 
 from common.features import FEATURE_NAMES
@@ -50,6 +48,8 @@ def onnx_scores(session: ort.InferenceSession, X: np.ndarray) -> np.ndarray:
 
 
 def main() -> None:
+    import mlflow
+    from mlflow.tracking import MlflowClient
     booster = lgb.Booster(model_file=str(ARTIFACTS / "lgbm.txt"))
     assert booster.feature_name() == FEATURE_NAMES, "feature order changed since training"
     m1 = json.loads((RESULTS / "m1_metrics.json").read_text())

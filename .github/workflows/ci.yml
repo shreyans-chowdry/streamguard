@@ -8,6 +8,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,stream]"
       - run: ruff check .
       - run: pytest -q -m "not data"
+      - run: docker compose up -d --wait redis redpanda
+      - run: bash scripts/integration.sh
+      - if: always()
+        run: docker compose down -v

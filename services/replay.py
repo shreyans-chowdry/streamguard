@@ -2,8 +2,10 @@
 
 import argparse
 import csv
+import json
 import math
 import time
+from itertools import islice
 from pathlib import Path
 
 from common.schema import Transaction
@@ -37,7 +39,18 @@ def events(rows, rate=None, speedup=None, clock=time.monotonic, sleep=time.sleep
         )
 
 
-def publish(stream, producer):
+def shifted(stream, after, reference):
+    if after < 0:
+        raise ValueError("Negative shift position")
+    for item in stream:
+        if item.txn_id >= after:
+            item.amount *= 3
+            for j in (14, 17):
+                item.v[j - 1] += 1.5 * reference[f"V{j}"]["std"]
+        yield item
+
+
+def publish(stream, producer, topic="transactions"):
     errors = []
 
     def delivered(error, _message):
@@ -52,7 +65,7 @@ def publish(stream, producer):
                     raise RuntimeError(errors[0])
                 try:
                     producer.produce(
-                        "transactions",
+                        topic,
                         key=str(item.txn_id),
                         value=item.model_dump_json(),
                         on_delivery=delivered,
@@ -76,9 +89,18 @@ def main():
     pace.add_argument("--rate", type=float)
     pace.add_argument("--speedup", type=float)
     parser.add_argument("--broker", help="Omit to preview JSON locally")
+    parser.add_argument("--topic", default="transactions")
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--drift-after", type=int)
+    parser.add_argument(
+        "--reference", type=Path, default=Path("artifacts/pair/champion/reference.json")
+    )
     args = parser.parse_args()
     with args.csv.open(newline="", encoding="utf-8-sig") as file:
         stream = events(csv.DictReader(file), args.rate, args.speedup)
+        stream = islice(stream, args.limit)
+        if args.drift_after is not None:
+            stream = shifted(stream, args.drift_after, json.loads(args.reference.read_text()))
         if not args.broker:
             for item in stream:
                 print(item.model_dump_json())
@@ -93,7 +115,7 @@ def main():
                 "linger.ms": 1,
             }
         )
-        print(f"Delivered {publish(stream, producer)} transactions")
+        print(f"Delivered {publish(stream, producer, args.topic)} transactions")
 
 
 if __name__ == "__main__":

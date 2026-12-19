@@ -16,7 +16,7 @@ Features for a transaction at event time t (seconds since the first transaction)
 Amounts are summed as integer cents (every Amount in the dataset has at most 2
 decimals), so window sums and sums of squares are exact: no rounding drift as
 buckets leave the window, an exactly zero std when all amounts are equal, and
-bit-for-bit agreement with the Redis implementation, which uses integer INCRBY.
+lossless JSON checkpoints in Redis.
 
 Windows depend on arrival order for transactions with equal timestamps:
 a transaction counts the ones that arrived before it, never later ones, which
@@ -69,6 +69,25 @@ class FeatureState:
         self._sum = 0  # integer cents
         self._sum_sq = 0
         self._prev_time: float | None = None
+
+    def snapshot(self):
+        return dict(
+            times=list(self._times),
+            buckets=list(map(list, self._buckets)),
+            previous=self._prev_time,
+        )
+
+    @classmethod
+    def restore(cls, data):
+        state = cls()
+        state._times = deque(data["times"])
+        state._prev_time = data["previous"]
+        state._buckets = deque(map(list, data["buckets"]))
+        for _, count, cents, squared in state._buckets:
+            state._n += count
+            state._sum += cents
+            state._sum_sq += squared
+        return state
 
     def update(self, t: float, amount: float, v: np.ndarray | list[float]) -> np.ndarray:
         """Add one transaction (in arrival order) and return its feature vector."""
